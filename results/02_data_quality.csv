@@ -1,0 +1,9 @@
+check_name,rows_affected,handling
+Duplicate order_id in orders,0,None expected
+Orders with more than one review,547,Keep the most recent answer
+Orders without a review,768,"Keep the order, score stays NULL"
+Orders not in delivered status,2963,Exclude
+Delivered status but no delivery date,8,Exclude
+Orders outside Jan 2017 to Aug 2018,349,"Exclude, months are incomplete"
+Carrier pickup recorded before purchase,166,Handling time set to NULL
+Products without a category,610,Label as unknown

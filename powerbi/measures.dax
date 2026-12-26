@@ -1,0 +1,55 @@
+// Volume and value
+Orders = COUNTROWS(fct_orders)
+
+Item Value (BRL) = SUM(fct_orders[item_value])
+
+// Delivery promise
+Late Orders = CALCULATE([Orders], fct_orders[is_late] = 1)
+
+Late Rate = DIVIDE([Late Orders], [Orders])
+
+Avg Delivery Days = AVERAGE(fct_orders[delivery_days])
+
+Avg Promised Days = AVERAGE(fct_orders[promised_days])
+
+// Reviews
+Avg Review Score = AVERAGE(fct_orders[review_score])
+
+Score On Time = CALCULATE([Avg Review Score], fct_orders[is_late] = 0)
+
+Score Late = CALCULATE([Avg Review Score], fct_orders[is_late] = 1)
+
+One Star Reviews = CALCULATE([Orders], fct_orders[review_score] = 1)
+
+Late Share of One Star = DIVIDE(CALCULATE([One Star Reviews], fct_orders[is_late] = 1), [One Star Reviews])
+
+// Change against the previous month in the current selection
+Late Rate Change =
+VAR CurrentMonth = MAX(dim_date[year_month])
+VAR PriorMonth =
+    CALCULATE(
+        MAX(dim_date[year_month]),
+        REMOVEFILTERS(dim_date),
+        dim_date[year_month] < CurrentMonth
+    )
+VAR PriorRate =
+    CALCULATE(
+        [Late Rate],
+        REMOVEFILTERS(dim_date),
+        dim_date[year_month] = PriorMonth
+    )
+RETURN
+    IF(NOT ISBLANK(PriorRate), [Late Rate] - PriorRate)
+
+// What-if: move every promised date by the number of days chosen in the slicer
+Simulated Late Rate =
+VAR Shift = SELECTEDVALUE(param_shift[shift_days], 0)
+RETURN
+    DIVIDE(
+        COUNTROWS(FILTER(fct_orders, fct_orders[promise_gap_days] > Shift)),
+        [Orders]
+    )
+
+// Fixed scenario shown on the report card
+Late Rate if Promise 3 Days Shorter =
+    CALCULATE([Simulated Late Rate], param_shift[shift_days] = -3)
